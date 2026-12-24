@@ -1,5 +1,9 @@
 {
   "appId": "com.clothesstore.app",
-  "appName": "إدارة محل الملابس",
-  "webDir": "WWW"
+  "appName": "سالي لتجهيز العرائس والبياضات",
+  "webDir": "WWW",
+  "server": {
+    "androidScheme": "https"
+  }
 }
+
