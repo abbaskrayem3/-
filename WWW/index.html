@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة محل الملابس</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --primary-text: #ffffff;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --ok: #15803d;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #14b8a6;
+      --primary-text: #042f2e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--primary);
+      color: var(--primary-text);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { opacity: .9; font-size: 12px; }
+    main { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .stat { font-size: 26px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+    button, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+    button.secondary, a.btn.secondary { background: var(--border); color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    a.btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    a.btn.wa { background: #16a34a; color: #ffffff; }
+    .actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .item {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item:first-child { border-top: 0; padding-top: 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--border);
+      color: var(--text);
+    }
+    .ok { color: var(--ok); font-weight: 700; }
+    .debt { color: var(--danger); font-weight: 700; }
+    nav.bottom {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 20;
+    }
+    nav.bottom button {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 0;
+      padding: 10px 4px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    nav.bottom button.active { color: var(--primary); font-weight: 800; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .payments-box { margin-top: 8px; padding-right: 10px; border-right: 2px solid var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 id="headerStoreName">متجر الأناقة للملابس</h1>
+      <small id="headerMeta">مبيعات • واردات • ديون • ميزانية</small>
+    </div>
+    <span class="badge" id="offlineBadge">أوفلاين</span>
+  </header>
+
+  <main>
+    
+    <section id="tab-sales" class="tab-panel active">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="muted">مجموع مبيعات اليوم (الجلسة الحالية)</div>
+            <div class="stat" id="todayTotal">0.00</div>
+          </div>
+          <button class="secondary" onclick="closeDay()">إنهاء اليوم</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">تسجيل مبيعة جديدة</h3>
+        <label>القطعة (من الواردات)</label>
+        <select id="saleProduct" onchange="syncSalePrice()"></select>
+
+        <div class="grid2">
+          <div>
+            <label>الكمية</label>
+            <input type="number" id="saleQty" min="1" value="1" />
+          </div>
+          <div>
+            <label>سعر القطعة</label>
+            <input type="number" id="salePrice" step="0.01" />
+          </div>
+        </div>
+
+        <label>نوع الدفع</label>
+        <select id="saleType" onchange="toggleCustomerSelect()">
+          <option value="cash">نقدي</option>
+          <option value="credit">على الدين</option>
+        </select>
+
+        <div id="saleCustomerWrap" style="display:none">
+          <label>اختر الزبون</label>
+          <select id="saleCustomer"></select>
+        </div>
+
+        <div style="margin-top:12px">
+          <button style="width:100%" onclick="addSale()">إضافة إلى مبيعات اليوم</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">مبيعات اليوم</h3>
+        <div id="todaySalesList" class="muted">لا توجد مبيعات مسجلة اليوم.</div>
+      </div>
+    </section>
+
+    
+    <section id="tab-imports" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px">إضافة وارد جديد</h3>
+        <label>اسم القطعة</label>
+        <input type="text" id="prodName" placeholder="مثال: قميص قطني" />
+
+        <div class="grid2">
+          <div>
+            <label>سعر الشراء</label>
+            <input type="number" id="prodBuy" step="0.01" placeholder="0.00" />
+          </div>
+          <div>
+            <label>سعر المبيع</label>
+            <input type="number" id="prodSell" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+
+        <label>الكمية (اختياري)</label>
+        <input type="number" id="prodQty" min="0" value="1" />
+
+        <div style="margin-top:12px">
+          <button style="width:100%" onclick="addProduct()">حفظ القطعة</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">سجل الواردات</h3>
+        <div id="productsList" class="muted">لا توجد قطع مسجلة بعد.</div>
+      </div>
+    </section>
+
+    
+    <section id="tab-debts" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px">إضافة زبون دين</h3>
+        <label>اسم الزبون</label>
+        <input type="text" id="custName" placeholder="الاسم الكامل" />
+        <label>رقم الهاتف</label>
+        <input type="tel" id="custPhone" placeholder="09XXXXXXXX" />
+        <label>مبلغ دين ابتدائي (اختياري)</label>
+        <input type="number" id="custDebt" step="0.01" value="0" />
+        <div style="margin-top:12px">
+          <button style="width:100%" onclick="addCustomer()">إضافة الزبون</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">قائمة الزبائن والدفعات</h3>
+        <div id="customersList" class="muted">لا يوجد زبائن مسجلون.</div>
+      </div>
+    </section>
+
+    
+    <section id="tab-budget" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px">ميزانية الأسبوع (آخر 7 أيام)</h3>
+        <div class="row"><span>إجمالي المبيعات:</span><strong id="weekSales">0.00</strong></div>
+        <div class="row"><span>المبيعات النقدية:</span><strong id="weekCash">0.00</strong></div>
+        <div class="row"><span>المبيعات بالدين:</span><strong id="weekCredit">0.00</strong></div>
+        <div class="row"><span>صافي الربح التقديري:</span><strong class="ok" id="weekProfit">0.00</strong></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">ميزانية الشهر (آخر 30 يوماً)</h3>
+        <div class="row"><span>إجمالي المبيعات:</span><strong id="monthSales">0.00</strong></div>
+        <div class="row"><span>المبيعات النقدية:</span><strong id="monthCash">0.00</strong></div>
+        <div class="row"><span>المبيعات بالدين:</span><strong id="monthCredit">0.00</strong></div>
+        <div class="row"><span>صافي الربح التقديري:</span><strong class="ok" id="monthProfit">0.00</strong></div>
+      </div>
+    </section>
+
+    
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 8px">الإعدادات العامة للمتجر</h3>
+        <label>الحساب / اسم المالك</label>
+        <input type="text" id="setAccount" />
+        <label>اسم المتجر</label>
+        <input type="text" id="setStore" />
+        <label>الموقع</label>
+        <input type="text" id="setAddress" />
+        <label>رقم الهاتف</label>
+        <input type="tel" id="setPhone" />
+        <label>المظهر</label>
+        <select id="setTheme">
+          <option value="light">نهاري (فاتح)</option>
+          <option value="dark">ليلي (داكن)</option>
+        </select>
+        <div style="margin-top:12px">
+          <button style="width:100%" onclick="saveSettings()">حفظ الإعدادات</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">النسخة الاحتياطية (Backup)</h3>
+        <p class="muted">احفظ نسخة من جميع الواردات والمبيعات والديون والإعدادات، أو استعدها عند تغيير الهاتف.</p>
+        <div class="grid2">
+          <button onclick="exportBackup()">تصدير نسخة JSON</button>
+          <button class="secondary" onclick="document.getElementById('backupFile').click()">استيراد نسخة</button>
+        </div>
+        <input type="file" id="backupFile" accept=".json,application/json" style="display:none" onchange="importBackup(event)" />
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button class="active" onclick="switchTab('sales', this)"><span>الرئيسي</span></button>
+    <button onclick="switchTab('imports', this)"><span>الواردات</span></button>
+    <button onclick="switchTab('debts', this)"><span>الديون</span></button>
+    <button onclick="switchTab('budget', this)"><span>الميزانية</span></button>
+    <button onclick="switchTab('settings', this)"><span>الإعدادات</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'clothing_store_db_v1';
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const num = (v) => Number(v) || 0;
+    const fmt = (v) => num(v).toFixed(2);
+    const sanitizePhone = (raw) => String(raw || '').replace(/[^\d+]/g, '');
+    const toWhatsAppPhone = (raw) => {
+      let digits = sanitizePhone(raw).replace(/\D/g, '');
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith('09') && digits.length === 10) digits = '963' + digits.slice(1);
+      return digits;
+    };
+
+    const defaultData = {
+      settings: {
+        account: 'صاحب المتجر',
+        store: 'متجر الأناقة للملابس',
+        address: 'ريف دمشق',
+        phone: '09XXXXXXXX',
+        theme: 'light'
+      },
+      products: [],
+      sales: [],
+      customers: []
+    };
+
+    let db = loadDB();
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(defaultData), ...parsed, settings: { ...defaultData.settings, ...(parsed.settings || {}) } };
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('nav.bottom button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderAll();
+    }
+
+    function applySettingsUI() {
+      document.body.classList.toggle('dark', db.settings.theme === 'dark');
+      document.getElementById('headerStoreName').textContent = db.settings.store || 'متجر الملابس';
+      document.getElementById('headerMeta').textContent = `${db.settings.account} • ${db.settings.address} • ${db.settings.phone}`;
+      document.getElementById('setAccount').value = db.settings.account;
+      document.getElementById('setStore').value = db.settings.store;
+      document.getElementById('setAddress').value = db.settings.address;
+      document.getElementById('setPhone').value = db.settings.phone;
+      document.getElementById('setTheme').value = db.settings.theme;
+    }
+
+    function saveSettings() {
+      db.settings = {
+        account: document.getElementById('setAccount').value.trim() || 'صاحب المتجر',
+        store: document.getElementById('setStore').value.trim() || 'متجر الملابس',
+        address: document.getElementById('setAddress').value.trim(),
+        phone: document.getElementById('setPhone').value.trim(),
+        theme: document.getElementById('setTheme').value
+      };
+      saveDB();
+      applySettingsUI();
+      alert('تم حفظ الإعدادات.');
+    }
+
+    function addProduct() {
+      const name = document.getElementById('prodName').value.trim();
+      const buy = num(document.getElementById('prodBuy').value);
+      const sell = num(document.getElementById('prodSell').value);
+      const qty = Math.max(0, Math.floor(num(document.getElementById('prodQty').value)));
+      if (!name) return alert('أدخل اسم القطعة.');
+      db.products.unshift({ id: uid(), name, buy, sell, qty });
+      saveDB();
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodBuy').value = '';
+      document.getElementById('prodSell').value = '';
+      document.getElementById('prodQty').value = '1';
+      renderAll();
+    }
+
+    function deleteProduct(id) {
+      if (!confirm('حذف هذه القطعة من الواردات؟')) return;
+      db.products = db.products.filter(p => p.id !== id);
+      saveDB();
+      renderAll();
+    }
+
+    function addCustomer() {
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const debt = Math.max(0, num(document.getElementById('custDebt').value));
+      if (!name) return alert('أدخل اسم الزبون.');
+      db.customers.unshift({
+        id: uid(),
+        name,
+        phone,
+        totalDebt: debt,
+        payments: []
+      });
+      saveDB();
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      document.getElementById('custDebt').value = '0';
+      renderAll();
+    }
+
+    function addPayment(customerId) {
+      const inp = document.getElementById('pay-' + customerId);
+      const amount = num(inp.value);
+      if (amount <= 0) return alert('أدخل مبلغ دفعة صحيح.');
+      const cust = db.customers.find(c => c.id === customerId);
+      if (!cust) return;
+      cust.payments.unshift({ id: uid(), amount, date: new Date().toISOString().slice(0, 10) });
+      saveDB();
+      renderAll();
+    }
+
+    function toggleCustomerSelect() {
+      const isCredit = document.getElementById('saleType').value === 'credit';
+      document.getElementById('saleCustomerWrap').style.display = isCredit ? 'block' : 'none';
+    }
+
+    function syncSalePrice() {
+      const id = document.getElementById('saleProduct').value;
+      const p = db.products.find(x => x.id === id);
+      if (p) document.getElementById('salePrice').value = p.sell;
+    }
+
+    function addSale() {
+      const prodId = document.getElementById('saleProduct').value;
+      const prod = db.products.find(p => p.id === prodId);
+      if (!prod) return alert('أضف قطعة في الواردات أولاً.');
+
+      const qty = Math.max(1, Math.floor(num(document.getElementById('saleQty').value)));
+      const unitPrice = num(document.getElementById('salePrice').value) || prod.sell;
+      const isCredit = document.getElementById('saleType').value === 'credit';
+      const custId = document.getElementById('saleCustomer').value;
+
+      if (isCredit && !custId) return alert('اختر زبوناً أو أضف زبوناً في تبويب الديون.');
+
+      const total = qty * unitPrice;
+      db.sales.unshift({
+        id: uid(),
+        productId: prod.id,
+        productName: prod.name,
+        qty,
+        unitPrice,
+        buySnapshot: prod.buy,
+        total,
+        isCredit,
+        customerId: isCredit ? custId : null,
+        date: new Date().toISOString(),
+        closed: false
+      });
+
+      prod.qty = Math.max(0, prod.qty - qty);
+
+      if (isCredit) {
+        const cust = db.customers.find(c => c.id === custId);
+        if (cust) cust.totalDebt = num(cust.totalDebt) + total;
+      }
+
+      saveDB();
+      document.getElementById('saleQty').value = '1';
+      renderAll();
+    }
+
+    function closeDay() {
+      const openSales = db.sales.filter(s => !s.closed);
+      if (!openSales.length) return alert('لا توجد مبيعات مفتوحة لإنهاء اليوم.');
+      if (!confirm('تأكيد إنهاء اليوم وحفظ المجموع ضمن التقارير الأسبوعية والشهرية؟')) return;
+      db.sales.forEach(s => { s.closed = true; });
+      saveDB();
+      renderAll();
+    }
+
+    function calcPeriod(days) {
+      const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+      let salesTotal = 0, cash = 0, credit = 0, cost = 0;
+      for (const s of db.sales) {
+        if (new Date(s.date).getTime() >= cutoff) {
+          salesTotal += num(s.total);
+          cost += num(s.buySnapshot) * num(s.qty);
+          if (s.isCredit) credit += num(s.total);
+          else cash += num(s.total);
+        }
+      }
+      return { salesTotal, cash, credit, profit: salesTotal - cost };
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clothing-store-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error();
+          db = { ...structuredClone(defaultData), ...parsed };
+          saveDB();
+          applySettingsUI();
+          renderAll();
+          alert('تم استيراد النسخة الاحتياطية بنجاح.');
+        } catch {
+          alert('ملف النسخة الاحتياطية غير صالح.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAll() {
+      applySettingsUI();
+
+      const pSel = document.getElementById('saleProduct');
+      const prevP = pSel.value;
+      pSel.innerHTML = db.products.map(p => `<option value="${p.id}">${p.name} (مبيع: ${fmt(p.sell)})</option>`).join('');
+      if (db.products.some(p => p.id === prevP)) pSel.value = prevP;
+      syncSalePrice();
+
+      const cSel = document.getElementById('saleCustomer');
+      cSel.innerHTML = db.customers.map(c => `<option value="${c.id}">${c.name} (${c.phone || '-'})</option>`).join('');
+
+      const openSales = db.sales.filter(s => !s.closed);
+      const todaySum = openSales.reduce((acc, s) => acc + num(s.total), 0);
+      document.getElementById('todayTotal').textContent = fmt(todaySum);
+      document.getElementById('todaySalesList').innerHTML = openSales.length
+   
